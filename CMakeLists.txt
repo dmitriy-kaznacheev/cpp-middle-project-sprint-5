@@ -7,6 +7,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+     # Все предупреждения ошибки, кроме deprecated
+     add_compile_options(-Wfatal-errors -Wall -Werror -Wno-deprecated-declarations)
+
     # Не больше одной ошибки за раз
     add_compile_options(-fmax-errors=1)
 endif()
