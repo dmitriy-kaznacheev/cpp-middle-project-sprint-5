@@ -73,7 +73,16 @@ struct Lines2DDyn {
 struct BoundingBox {
     double min_x, min_y, max_x, max_y;
 
-    /* ваш код здесь */
+    bool Overlaps(const BoundingBox &other) const noexcept {
+        bool no_overlap_along_x{max_x < other.min_x || other.max_x < min_x};
+        bool no_overlap_along_y{max_y < other.min_y || other.max_y < min_y};
+        return !no_overlap_along_x && !no_overlap_along_y;
+    }
+
+    double Width() const noexcept { return std::abs(max_x - min_x); }
+    double Height() const noexcept { return std::abs(max_y - min_y); }
+
+    Point2D Center() const noexcept { return Point2D{min_x + Width() / 2.0, min_y + Height() / 2.0}; }
 };
 
 struct Line {
