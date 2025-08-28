@@ -24,20 +24,25 @@ struct Point2D {
     constexpr Point2D(double x, double y) : x(x), y(y) {}
 
     // Comparison
-    bool operator<(const Point2D &other) { return x < other.x && y < other.y; }
-    bool operator==(const Point2D &other) { return x == other.x && y == other.y; }
+    bool operator<(const Point2D &other) const noexcept { return std::tie(x, y) < std::tie(other.x, other.y); }
+    bool operator==(const Point2D &other) const noexcept {
+        auto are_equals = [](double a, double b, double epsilon = std::numeric_limits<double>::epsilon()) {
+            return std::abs(a - b) <= epsilon;
+        };
+        return are_equals(x, other.x) && are_equals(y, other.y);
+    }
 
     // Binary math operators
-    Point2D operator+(const Point2D &other) { return {x + other.x, y + other.y}; }
-    Point2D operator-(const Point2D &other) { return {x - other.x, y - other.y}; }
-    Point2D operator*(double value) { return {x * value, y * value}; }
-    Point2D operator/(double value) { return {x / value, y / value}; }
+    Point2D operator+(const Point2D &other) const noexcept { return {x + other.x, y + other.y}; }
+    Point2D operator-(const Point2D &other) const noexcept { return {x - other.x, y - other.y}; }
+    Point2D operator*(double value) const noexcept { return {x * value, y * value}; }
+    Point2D operator/(double value) const noexcept { return {x / value, y / value}; }
 
     // Binary geometry operations
-    double Dot(const Point2D &other) { return x * other.x + y * other.y; }
-    double Cross(const Point2D &other) { return x * other.y - y * other.x; }
-    double Length() { return std::sqrt(x * x + y * y); }
-    double DistanceTo(const Point2D &other) { return (*this - other).Length(); }
+    double Dot(const Point2D &other) const noexcept { return x * other.x + y * other.y; }
+    double Cross(const Point2D &other) const noexcept { return x * other.y - y * other.x; }
+    double Length() const noexcept { return std::sqrt(x * x + y * y); }
+    double DistanceTo(const Point2D &other) const noexcept { return (*this - other).Length(); }
 
     Point2D Normalize() {
         const double len = Length();
