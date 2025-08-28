@@ -50,6 +50,15 @@ struct Point2D {
     }
 };
 
+template <std::ranges::random_access_range R>
+    requires std::is_same_v<std::ranges::range_value_t<R>, Point2D>
+void sort_points_clockwise(R &&r) {
+    Point2D mid = std::ranges::fold_left(r, Point2D{0, 0}, std::plus<Point2D>{}) / r.size();
+    std::ranges::sort(r, [&mid](const Point2D &lhs, const Point2D &rhs) {
+        return std::atan2(lhs.y - mid.y, lhs.x - mid.x) < std::atan2(rhs.y - mid.y, rhs.x - mid.x);
+    });
+}
+
 template <size_t N>
 struct Lines2D {
     std::array<double, N> x;
@@ -107,7 +116,7 @@ struct Line {
 
     std::array<Point2D, 2> Vertices() const noexcept {
         std::array<Point2D, 2> res{start, end};
-        std::sort(std::begin(res), std::end(res));
+        sort_points_clockwise(res);
         return res;
     }
 
