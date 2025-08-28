@@ -88,11 +88,25 @@ struct BoundingBox {
 struct Line {
     Point2D start, end;
 
-    /* ваш код здесь */
+    double Length() const noexcept { return start.DistanceTo(end); }
+    Point2D Direction() const noexcept { return end - start; }
+    BoundingBox BoundBox() const noexcept {
+        auto [min_x, max_x] = std::minmax(start.x, end.x);
+        auto [min_y, max_y] = std::minmax(start.y, end.y);
 
-    Point2D Center() { return {}; }
-    std::array<Point2D, 2> Vertices() { return {Point2D{start.x, start.y}, {end.x, end.y}}; }
-    Lines2D<2> Lines() const { return {{start.x, end.x}, {start.y, end.y}}; }
+        return BoundingBox{.min_x = min_x, .min_y = min_y, .max_x = max_x, .max_y = max_y};
+    }
+
+    double Height() const noexcept { return BoundBox().Height(); }
+    Point2D Center() const noexcept { return (start + end) / 2.0; }
+
+    std::array<Point2D, 2> Vertices() const noexcept {
+        std::array<Point2D, 2> res{start, end};
+        std::sort(std::begin(res), std::end(res));
+        return res;
+    }
+
+    Lines2D<2> Lines() const noexcept { return {{start.x, end.x}, {start.y, end.y}}; }
 };
 
 struct Triangle {
