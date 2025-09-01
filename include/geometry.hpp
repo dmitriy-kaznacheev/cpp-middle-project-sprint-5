@@ -126,31 +126,63 @@ struct Line {
 struct Triangle {
     Point2D a, b, c;
 
-    //
-    // Обратите внимание! В методе Lines(), в отличие от Vertices(), координаты точек замыкаются на начало:
-    // a.x, b.x, c.x а затем идёт снова первая вершина a.x
-    //
-    // Это необходимо для правильного рисования фигур через gnuplot, который формирует линии используя пары точек.
-    // В случае с  Triangle будут составлены такие пары точек:
-    //      - { a, b }
-    //      - { b, c }
-    //      - { c, a }
-    //
-    Point2D Center() { return {}; }
-    std::array<Point2D, 3> Vertices() { return {a, b, c}; }
-    Lines2D<4> Lines() const { return {{a.x, b.x, c.x, a.x}, {a.y, b.y, c.y, a.y}}; }
+    double Area() const noexcept {
+        const Point2D diff_ba = b - a;
+        const Point2D diff_ca = c - a;
+        return 0.5 * std::abs(diff_ba.Cross(diff_ca));
+    }
 
-    /* ваш код здесь */
+    double Height() const noexcept { return BoundBox().Height(); }
+    Point2D Center() const noexcept { return (a + b + c) / 3.0; }
+
+    BoundingBox BoundBox() const noexcept {
+        auto [min_x, max_x] = std::minmax({a.x, b.x, c.x});
+        auto [min_y, max_y] = std::minmax({a.y, b.y, c.y});
+
+        return BoundingBox{.min_x = min_x, .min_y = min_y, .max_x = max_x, .max_y = max_y};
+    }
+
+    std::array<Point2D, 3> Vertices() const noexcept {
+        std::array<Point2D, 3> res{a, b, c};
+        sort_points_clockwise(res);
+        return res;
+    }
+
+    Lines2D<4> Lines() const noexcept { return {{a.x, b.x, c.x, a.x}, {a.y, b.y, c.y, a.y}}; }
 };
 
 struct Rectangle {
     Point2D bottom_left;
     double width, height;
 
-    /* ваш код здесь */
-    Point2D Center() { return {}; }
-    std::array<Point2D, 1> Vertices() { return {}; }
-    Lines2D<1> Lines() const { return {}; }
+    double Area() const noexcept { return std::abs(width * height); }
+    double Height() const noexcept { return std::abs(height); }
+    Point2D Center() const noexcept { return {bottom_left.x + width / 2, bottom_left.y + height / 2}; }
+
+    BoundingBox BoundBox() const noexcept {
+        const auto [min_x, max_x] = std::minmax(bottom_left.x, bottom_left.x + width);
+        const auto [min_y, max_y] = std::minmax(bottom_left.y, bottom_left.y + height);
+
+        return BoundingBox{.min_x = min_x, .min_y = min_y, .max_x = max_x, .max_y = max_y};
+    }
+
+    std::array<Point2D, 4> Vertices() const noexcept {
+        // clang-format off
+        std::array<Point2D, 4> res{
+            Point2D{bottom_left.x,         bottom_left.y},
+            Point2D{bottom_left.x + width, bottom_left.y},
+            Point2D{bottom_left.x,         bottom_left.y + height},
+            Point2D{bottom_left.x + width, bottom_left.y + height},
+        };
+        // clang-format on
+        sort_points_clockwise(res);
+        return res;
+    }
+
+    Lines2D<5> Lines() const noexcept {
+        const auto pts = Vertices();
+        return {{pts[0].x, pts[1].x, pts[2].x, pts[3].x, pts[0].x}, {pts[0].y, pts[1].y, pts[2].y, pts[3].y, pts[0].y}};
+    }
 };
 
 struct RegularPolygon {
