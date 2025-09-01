@@ -8,6 +8,7 @@
 #include <optional>
 #include <print>
 #include <ranges>
+#include <stdexcept>
 #include <variant>
 #include <vector>
 
@@ -191,10 +192,28 @@ struct RegularPolygon {
     int sides;
 
     constexpr RegularPolygon(Point2D center, double radius, int sides)
-        : center_p(center), radius(radius), sides(sides) {}
+        : center_p(center), radius(radius), sides(sides) {
+        if (sides < 0) {
+            throw std::invalid_argument{"sides must be positive"};
+        }
+    }
 
-    Point2D Center() { return {}; }
-    std::vector<Point2D> Vertices() {
+    double Height() const noexcept { return BoundBox().Height(); }
+    Point2D Center() const noexcept { return center_p; }
+
+    BoundingBox BoundBox() const noexcept {
+        const auto pts = Vertices();
+        if (pts.empty()) {
+            return {0.0, 0.0, 0.0, 0.0};
+        }
+
+        const auto [min_x, max_x] = std::ranges::minmax(pts, {}, &Point2D::x);
+        const auto [min_y, max_y] = std::ranges::minmax(pts, {}, &Point2D::y);
+
+        return {min_x.x, min_y.y, max_x.x, max_y.y};
+    }
+
+    std::vector<Point2D> Vertices() const {
         std::vector<Point2D> points;
         points.reserve(sides);
 
@@ -204,7 +223,21 @@ struct RegularPolygon {
         }
         return points;
     }
-    Lines2DDyn Lines() const { return {}; }
+
+    Lines2DDyn Lines() const {
+        if (sides == 0) {
+            return {};
+        }
+
+        Lines2DDyn res;
+        const auto pts = Vertices();
+        res.Reserve(pts.size() + 1);
+        for (const auto &pt : pts) {
+            res.PushBack(pt);
+        }
+        res.PushBack(pts.front());
+        return res;
+    }
 };
 
 struct Circle {
@@ -213,29 +246,78 @@ struct Circle {
 
     constexpr Circle(Point2D center, double radius) : center_p(center), radius(radius) {}
 
-    BoundingBox BoundBox() {
-        return {center_p.x - radius, center_p.y - radius, center_p.x + radius, center_p.y + radius};
-    }
-    double Height() { return center_p.y + radius; }
-    Point2D Center() { return center_p; }
+    double Height() const noexcept { return 2 * std::abs(radius); }
+    Point2D Center() const noexcept { return center_p; }
 
-    //
-    // Должны быть сделана по аналогии с RegularPolygon::Vertices
-    //
-    std::vector<Point2D> Vertices(size_t N = 30) { return {}; }
-    Lines2DDyn Lines(size_t N = 100) const { return {}; }
+    BoundingBox BoundBox() const noexcept {
+        const double r = std::abs(radius);
+        return {center_p.x - r, center_p.y - r, center_p.x + r, center_p.y + r};
+    }
+
+    std::vector<Point2D> Vertices(size_t N = 30) const {
+        if (N == 0) {
+            return {};
+        }
+
+        std::vector<Point2D> points;
+        points.reserve(N);
+
+        const double r = std::abs(radius);
+        for (size_t i = 0; i != N; ++i) {
+            const double angle = 2.0 * std::numbers::pi * i / N;
+            points.emplace_back(center_p.x + r * std::cos(angle), center_p.y + r * std::sin(angle));
+        }
+        return points;
+    }
+
+    Lines2DDyn Lines(size_t N = 100) const {
+        const auto pts = Vertices(N);
+        if (N == 0 || pts.empty()) {
+            return {};
+        }
+
+        Lines2DDyn res;
+        res.Reserve(pts.size() + 1);
+        for (const auto &pt : pts) {
+            res.PushBack(pt);
+        }
+        res.PushBack(pts.front());
+        return res;
+    }
 };
 
 class Polygon {
 public:
-    /* ваш код здесь */
+    explicit Polygon(std::vector<Point2D> points) : points_{std::move(points)}, bounding_box_{0.0, 0.0, 0.0, 0.0} {
+        if (!points_.empty()) {
+            const auto [min_x, max_x] = std::ranges::minmax(points_, {}, &Point2D::x);
+            const auto [min_y, max_y] = std::ranges::minmax(points_, {}, &Point2D::y);
 
-    //
-    // Должны быть сделана по аналогии с RegularPolygon::Vertices
-    //
-    Point2D Center() { return {}; }
-    std::vector<Point2D> Vertices(size_t N = 30) const { return {}; }
-    Lines2DDyn Lines(size_t N = 100) const { return {}; }
+            bounding_box_ = {min_x.x, min_y.y, max_x.x, max_y.y};
+        }
+    }
+    double Height() const noexcept { return bounding_box_.Height(); }
+    Point2D Center() const noexcept { return bounding_box_.Center(); }
+    BoundingBox BoundBox() const noexcept { return bounding_box_; }
+    std::vector<Point2D> Vertices(size_t N = 30) const noexcept {
+        size_t size = std::min(N, points_.size());
+
+        std::vector<Point2D> res;
+        res.reserve(size);
+        std::copy_n(points_.begin(), size, std::back_inserter(res));
+        return res;
+    }
+    Lines2DDyn Lines(size_t N = 100) const {
+        size_t size = std::min(N, points_.size());
+
+        Lines2DDyn res;
+        res.Reserve(size + 1);
+        for (size_t i = 0; i != size; ++i) {
+            res.PushBack(points_[i]);
+        }
+        res.PushBack(points_.front());
+        return res;
+    }
 
 private:
     std::vector<Point2D> points_;
