@@ -354,18 +354,32 @@ template <>
 struct std::formatter<std::vector<geometry::Point2D>> {
     bool use_new_line = false;
 
-    constexpr auto parse(std::format_parse_context &ctx) const {
+    constexpr auto parse(std::format_parse_context &ctx) {
         auto it = ctx.begin();
 
-        /* ваш код здесь */
+        auto end = ctx.begin();
+        while (end != ctx.end() && *end != '}') {
+            ++end;
+        }
+
+        std::string_view specifier(it, end);
+        if (specifier.empty()) {
+            use_new_line = false;
+        } else if (specifier == "new_line"sv) {
+            use_new_line = true;
+        } else {
+            throw std::format_error("invalid format specifier");
+        }
 
         return it;
     }
 
     template <typename FormatContext>
     auto format(const std::vector<geometry::Point2D> &v, FormatContext &ctx) const {
-
-        /* ваш код здесь */
+        const auto sep = use_new_line ? "\n\t"sv : " "sv;
+        for (const auto &p : v) {
+            std::format_to(ctx.out(), "{}{}", sep, p);
+        }
         return ctx.out();
     }
 };
