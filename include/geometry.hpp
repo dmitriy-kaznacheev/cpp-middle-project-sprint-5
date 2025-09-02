@@ -5,7 +5,6 @@
 #include <expected>
 #include <format>
 #include <numbers>
-#include <optional>
 #include <print>
 #include <ranges>
 #include <stdexcept>
@@ -13,6 +12,10 @@
 #include <vector>
 
 namespace geometry {
+
+inline bool are_equals(double a, double b, double epsilon = std::numeric_limits<double>::epsilon()) {
+    return std::abs(a - b) <= epsilon;
+}
 
 /*
  * Добавьте к методам класса Point2D и Lines2DDyn все необходимые аттрибуты и спецификаторы
@@ -26,12 +29,7 @@ struct Point2D {
 
     // Comparison
     bool operator<(const Point2D &other) const noexcept { return std::tie(x, y) < std::tie(other.x, other.y); }
-    bool operator==(const Point2D &other) const noexcept {
-        auto are_equals = [](double a, double b, double epsilon = std::numeric_limits<double>::epsilon()) {
-            return std::abs(a - b) <= epsilon;
-        };
-        return are_equals(x, other.x) && are_equals(y, other.y);
-    }
+    bool operator==(const Point2D &other) const noexcept { return are_equals(x, other.x) && are_equals(y, other.y); }
 
     // Binary math operators
     Point2D operator+(const Point2D &other) const noexcept { return {x + other.x, y + other.y}; }
@@ -98,6 +96,11 @@ struct BoundingBox {
     double Height() const noexcept { return std::abs(max_y - min_y); }
 
     Point2D Center() const noexcept { return Point2D{min_x + Width() / 2.0, min_y + Height() / 2.0}; }
+
+    bool operator==(const BoundingBox &other) const noexcept {
+        return are_equals(min_x, other.min_x) && are_equals(min_y, other.min_y) && are_equals(max_x, other.max_x) &&
+               are_equals(max_y, other.max_y);
+    }
 };
 
 struct Line {
@@ -161,8 +164,9 @@ struct Rectangle {
     Point2D Center() const noexcept { return {bottom_left.x + width / 2, bottom_left.y + height / 2}; }
 
     BoundingBox BoundBox() const noexcept {
-        const auto [min_x, max_x] = std::minmax(bottom_left.x, bottom_left.x + width);
-        const auto [min_y, max_y] = std::minmax(bottom_left.y, bottom_left.y + height);
+        Point2D top_right{bottom_left.x + width, bottom_left.y + height};
+        const auto [min_x, max_x] = std::minmax(bottom_left.x, top_right.x);
+        const auto [min_y, max_y] = std::minmax(bottom_left.y, top_right.y);
 
         return BoundingBox{.min_x = min_x, .min_y = min_y, .max_x = max_x, .max_y = max_y};
     }
