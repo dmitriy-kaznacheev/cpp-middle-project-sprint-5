@@ -13,13 +13,9 @@
 
 namespace geometry {
 
-inline bool are_equals(double a, double b, double epsilon = std::numeric_limits<double>::epsilon()) {
-    return std::abs(a - b) <= epsilon;
-}
+inline bool are_equals(double a, double b, double epsilon = 1e-9) { return std::abs(a - b) <= epsilon; }
 
-inline bool is_equal_zero(double a, double epsilon = std::numeric_limits<double>::epsilon()) {
-    return std::abs(a) <= epsilon;
-}
+inline bool is_equal_zero(double a, double epsilon = 1e-9) { return std::abs(a) <= epsilon; }
 
 /*
  * Добавьте к методам класса Point2D и Lines2DDyn все необходимые аттрибуты и спецификаторы

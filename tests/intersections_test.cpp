@@ -30,3 +30,35 @@ TEST(intersections, line_vs_line) {
         EXPECT_EQ(actual, expected);
     }
 }
+
+TEST(intersections, line_vs_circle) {
+    Circle c{{100., 100.}, 100.};
+
+    {
+        Line l{{100., 0.}, {100., 0.}};
+        auto actual = Point2D{100., 0.};
+        auto expected = GetIntersectPoint(c, l);
+        EXPECT_EQ(actual, expected);
+    }
+
+    {
+        Line l{{0., 100.}, {200., 100.}};
+        auto actual = Point2D{0., 100.};  // Point2D{100., 0.};
+        auto expected = GetIntersectPoint(c, l);
+        EXPECT_EQ(actual, expected);
+    }
+
+    {
+        Line l{{-10., 100.}, {10., 100.}};
+        auto actual = Point2D{0., 100.};
+        auto expected = GetIntersectPoint(c, l);
+        EXPECT_EQ(actual, expected);
+    }
+
+    {
+        Line l{{0., 300.}, {200., 300.}};
+        auto actual = std::nullopt;
+        auto expected = GetIntersectPoint(c, l);
+        EXPECT_EQ(actual, expected);
+    }
+}

@@ -5,7 +5,8 @@
 
 namespace geometry::intersections {
 
-using Intersection = std::variant<std::monostate, Point2D>;
+using TwoPoints2D = std::array<Point2D, 2>;
+using Intersection = std::variant<std::monostate, Point2D, TwoPoints2D>;
 
 class IntersectionVisitor {
 public:
@@ -40,7 +41,62 @@ public:
         return std::monostate{};
     }
 
-    Intersection operator()(const Line &l, const Circle &c) const { return std::monostate{}; }
+    Intersection operator()(const Line &line, const Circle &circle) const {
+        const auto r = std::abs(circle.radius);
+        const auto [p1, p2] = line.Vertices();
+
+        if (line.start == line.end) {
+            const auto p = line.start;
+            bool is_point_on_circle{p.x * p.x + p.y * p.y == r * r};
+            return is_point_on_circle ? Intersection{p} : std::monostate{};
+        }
+
+        const auto a = p1.y - p2.y;
+        const auto b = p2.x - p1.x;
+        const auto c = -(p1.x * p2.y - p2.x * p1.y);
+
+        // x1,2 = [ac +/- b * sqrt(r^2 * (a^2 + b^2) - c^2)] / (a^2 + b^2)
+        // y1,2 = [bc +/- a * sqrt(r^2 * (a^2 + b^2) - c^2)] / (a^2 + b^2)
+
+        const auto under_root = r * r * (a * a + b * b) - c * c;
+        const auto a2b2 = (a * a + b * b);
+
+        auto is_point_inside_segment = [&p1, &p2](const Point2D &p) -> bool {
+            // на одной прямой
+            // clang-format off
+            return (std::min(p1.x, p2.x) <= p.x) && (p.x <= std::max(p1.x, p2.x)) && 
+                   (std::min(p1.y, p2.y) <= p.y) && (p.y <= std::max(p2.y, p2.y));
+            // clang-format on
+        };
+
+        std::vector<Point2D> points{};
+
+        if (is_equal_zero(under_root)) {
+            const Point2D p{a * c / a2b2, b * c / a2b2};
+            if (is_point_inside_segment(p)) {
+                points.push_back(p);
+            }
+        } else if (under_root > 0) {
+            const Point2D p1{(a * c + b * std::sqrt(under_root)) / a2b2, (b * c - a * std::sqrt(under_root)) / a2b2};
+            const Point2D p2{(a * c - b * std::sqrt(under_root)) / a2b2, (b * c + a * std::sqrt(under_root)) / a2b2};
+            if (is_point_inside_segment(p1)) {
+                points.push_back(p1);
+            }
+            if (is_point_inside_segment(p2)) {
+                points.push_back(p2);
+            }
+        }
+
+        if (points.empty()) {
+            return std::monostate{};
+        } else if (points.size() == 1) {
+            return points.front();
+        } else {
+            return TwoPoints2D{points[0], points[1]};
+        }
+    }
+
+    Intersection operator()(const Circle &c, const Line &l) const { return operator()(l, c); }
 
     Intersection operator()(const Circle &c1, const Circle &c2) const { return std::monostate{}; }
 
@@ -58,8 +114,8 @@ inline std::optional<Point2D> GetIntersectPoint(const Shape &shape1, const Shape
             if constexpr (std::is_same_v<T, Point2D>) {
                 return arg;
             }
-            if constexpr (std::is_same_v<T, Line>) {
-                return arg.start;
+            if constexpr (std::is_same_v<T, TwoPoints2D>) {
+                return arg[0];
             }
             return std::nullopt;
         },
