@@ -101,3 +101,20 @@ TEST(intersection_test, circle_vs_circle) {
         EXPECT_EQ(actual, expected);
     }
 }
+
+TEST(intersection_test, unsupported_shapes) {
+    Triangle t{};
+    Line l{};
+
+    // clang-format off
+    EXPECT_THROW(
+        try {
+            GetIntersectPoint(t, l);
+        } catch (const std::logic_error &e) {
+            EXPECT_STREQ("search intersection for these shapes is not supported", e.what());
+            throw;
+        },
+        std::logic_error
+    );
+    // clang-format on
+}
