@@ -98,7 +98,35 @@ public:
 
     Intersection operator()(const Circle &c, const Line &l) const { return operator()(l, c); }
 
-    Intersection operator()(const Circle &c1, const Circle &c2) const { return std::monostate{}; }
+    Intersection operator()(const Circle &c1, const Circle &c2) const {
+        const auto r1 = std::abs(c1.radius);
+        const auto r2 = std::abs(c2.radius);
+        const auto d = c1.center_p.DistanceTo(c2.center_p);
+
+        if (d > r1 + r2) {
+            return std::monostate{};
+        }
+
+        if (is_equal_zero(d)) {
+            // TODO продумать что возвращать, если еще и радиусы совпадают
+            return std::monostate{};
+        }
+
+        const auto a = (r1 * r1 - r2 * r2 + d * d) / (2 * d);
+        const auto h_squared = r1 * r1 - a * a;
+        const auto h = (h_squared > 0) ? std::sqrt(h_squared) : 0;
+
+        const auto p_mid = c1.center_p + (c2.center_p - c1.center_p) * (a / d);
+
+        if (is_equal_zero(h)) {
+            return p_mid;
+        }
+
+        const auto v = (c2.center_p - c1.center_p).Normalize() * h;
+        const auto p1 = Point2D{p_mid.x + v.y, p_mid.y - v.x};
+        const auto p2 = Point2D{p_mid.x - v.y, p_mid.y + v.x};
+        return TwoPoints2D{p1, p2};
+    }
 
     Intersection operator()(auto &&, auto &&) const {
         throw std::logic_error{"search intersection for these shapes is not supported"};

@@ -62,3 +62,42 @@ TEST(intersections, line_vs_circle) {
         EXPECT_EQ(actual, expected);
     }
 }
+
+TEST(intersection_test, circle_vs_circle) {
+    Circle c1{{100., 100.}, 100.};
+
+    {
+        Circle c2{{400., 100.}, 100.};
+        auto actual = std::nullopt;
+        auto expected = GetIntersectPoint(c1, c2);
+        EXPECT_EQ(actual, expected);
+    }
+
+    {
+        Circle c2{{300., 100.}, 100.};
+        auto actual = Point2D{200, 100};
+        auto expected = GetIntersectPoint(c1, c2);
+        EXPECT_EQ(actual, expected);
+    }
+
+    {
+        Circle c2{{500., 100.}, 100.};
+        auto actual = std::nullopt;
+        auto expected = GetIntersectPoint(c1, c2);
+        EXPECT_EQ(actual, expected);
+    }
+
+    {
+        Circle c2{{100., 100.}, 50.};
+        auto actual = std::nullopt;
+        auto expected = GetIntersectPoint(c1, c2);
+        EXPECT_EQ(actual, expected);
+    }
+
+    {
+        Circle c2{{100., 100.}, 100.};
+        auto actual = std::nullopt; // TODO продумать что получать
+        auto expected = GetIntersectPoint(c1, c2);
+        EXPECT_EQ(actual, expected);
+    }
+}
