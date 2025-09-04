@@ -153,6 +153,11 @@ struct Triangle {
     }
 
     Lines2D<4> Lines() const noexcept { return {{a.x, b.x, c.x, a.x}, {a.y, b.y, c.y, a.y}}; }
+
+    std::array<Line, 3> Edges() const noexcept {
+        const auto pts = Vertices();
+        return {{{pts[0], pts[1]}, {pts[1], pts[2]}, {pts[2], pts[0]}}};
+    }
 };
 
 struct Rectangle {
@@ -187,6 +192,11 @@ struct Rectangle {
     Lines2D<5> Lines() const noexcept {
         const auto pts = Vertices();
         return {{pts[0].x, pts[1].x, pts[2].x, pts[3].x, pts[0].x}, {pts[0].y, pts[1].y, pts[2].y, pts[3].y, pts[0].y}};
+    }
+
+    std::array<Line, 4> Edges() const noexcept {
+        const auto pts = Vertices();
+        return {{{pts[0], pts[1]}, {pts[1], pts[2]}, {pts[2], pts[3]}, {pts[3], pts[0]}}};
     }
 };
 
@@ -321,6 +331,16 @@ public:
         }
         res.PushBack(points_.front());
         return res;
+    }
+
+    std::vector<Line> Edges() const {
+        if (points_.size() < 2) {
+            return {};
+        }
+
+        return std::views::iota(0u, points_.size()) |
+               std::views::transform([this](size_t i) { return Line{points_[i], points_[(i + 1) % points_.size()]}; }) |
+               std::ranges::to<std::vector>();
     }
 
 private:
