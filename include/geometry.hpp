@@ -125,6 +125,10 @@ struct Line {
     }
 
     Lines2D<2> Lines() const noexcept { return {{start.x, end.x}, {start.y, end.y}}; }
+
+    bool operator==(const Line &other) const noexcept {
+        return std::tie(start, end) == std::tie(other.start, other.end);
+    };
 };
 
 struct Triangle {
@@ -158,6 +162,10 @@ struct Triangle {
         const auto pts = Vertices();
         return {{{pts[0], pts[1]}, {pts[1], pts[2]}, {pts[2], pts[0]}}};
     }
+
+    bool operator==(const Triangle &other) const noexcept {
+        return std::tie(a, b, c) == std::tie(other.a, other.b, other.c);
+    };
 };
 
 struct Rectangle {
@@ -198,6 +206,10 @@ struct Rectangle {
         const auto pts = Vertices();
         return {{{pts[0], pts[1]}, {pts[1], pts[2]}, {pts[2], pts[3]}, {pts[3], pts[0]}}};
     }
+
+    bool operator==(const Rectangle &other) const noexcept {
+        return std::tie(bottom_left, width, height) == std::tie(other.bottom_left, other.width, other.height);
+    };
 };
 
 struct RegularPolygon {
@@ -252,6 +264,10 @@ struct RegularPolygon {
         res.PushBack(pts.front());
         return res;
     }
+
+    bool operator==(const RegularPolygon &other) const noexcept {
+        return std::tie(center_p, radius, sides) == std::tie(other.center_p, other.radius, other.sides);
+    };
 };
 
 struct Circle {
@@ -298,6 +314,10 @@ struct Circle {
         res.PushBack(pts.front());
         return res;
     }
+
+    bool operator==(const Circle &other) const noexcept {
+        return std::tie(center_p, radius) == std::tie(other.center_p, other.radius);
+    };
 };
 
 class Polygon {
@@ -342,6 +362,10 @@ public:
                std::views::transform([this](size_t i) { return Line{points_[i], points_[(i + 1) % points_.size()]}; }) |
                std::ranges::to<std::vector>();
     }
+
+    bool operator==(const Polygon &other) const noexcept {
+        return std::tie(points_, bounding_box_) == std::tie(other.points_, other.bounding_box_);
+    };
 
 private:
     std::vector<Point2D> points_;
