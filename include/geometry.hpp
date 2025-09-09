@@ -379,14 +379,6 @@ enum class GeometryError { Unsupported, NoIntersection, InvalidInput, DegenrateC
 template <typename T>
 using GeometryResult = std::expected<T, GeometryError>;
 
-/*
- * В коде везде используется ReplaceMe. Ваша задача - удалить ReplaceMe и везде вместо него
- использовать наиболее подходящий тип для решения задачи
- */
-struct ReplaceMe {
-    ReplaceMe(std::vector<Shape>) {}
-};
-
 }  // namespace geometry
 
 template <>
@@ -496,5 +488,15 @@ struct std::formatter<geometry::Polygon> {
         }
 
         return std::format_to(out, "]");
+    }
+};
+
+template <>
+struct std::formatter<geometry::Shape> {
+    constexpr auto parse(std::format_parse_context &ctx) const { return ctx.begin(); }
+
+    template <typename FormatContext>
+    auto format(const geometry::Shape &shape, FormatContext &ctx) const {
+        return std::visit([&ctx](const auto &s) { return std::format_to(ctx.out(), "{}", s); }, shape);
     }
 };

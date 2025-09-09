@@ -11,7 +11,7 @@ struct Multilambda : Ts... {
     using Ts::operator()...;
 };
 
-void Draw(std::span<geometry::Shape> shapes) {
+void Draw(std::span<const geometry::Shape> shapes) {
     using namespace geometry;
     using namespace matplot;
 
@@ -63,7 +63,7 @@ void Draw(std::span<geometry::Shape> shapes) {
     f->show();
 }
 
-void Draw(std::span<geometry::triangulation::DelaunayTriangle> triangles) {
+void Draw(std::span<const geometry::triangulation::DelaunayTriangle> triangles) {
     using namespace geometry;
     using namespace matplot;
 
